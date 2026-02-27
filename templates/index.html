@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai Kitchen AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0d0a;
+      --surface: #1a1612;
+      --card: #221e18;
+      --border: #2e2820;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --red: #c0392b;
+      --green: #4a7c59;
+      --text: #f0e6d3;
+      --muted: #8a7d6b;
+      --user-bubble: #2a1f10;
+      --ai-bubble: #1a1e14;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Background texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(201,168,76,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 90%, rgba(74,124,89,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Header */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15,13,10,0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--gold), var(--red));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .logo-text h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      color: var(--gold-light);
+      letter-spacing: 0.02em;
+    }
+
+    .logo-text p {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    /* Model Selector */
+    .model-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 8px;
+    }
+
+    .model-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding-left: 8px;
+    }
+
+    .model-btn {
+      padding: 6px 16px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .model-btn.active {
+      background: linear-gradient(135deg, var(--gold), #a07830);
+      color: #0f0d0a;
+    }
+
+    .model-btn:hover:not(.active) {
+      color: var(--text);
+    }
+
+    /* New Chat Button */
+    .new-chat-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .new-chat-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Main layout */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Chat messages area */
+    #chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    #chat-window::-webkit-scrollbar { width: 4px; }
+    #chat-window::-webkit-scrollbar-track { background: transparent; }
+    #chat-window::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Welcome screen */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 24px;
+      text-align: center;
+      animation: fadeUp 0.6s ease both;
+      padding: 40px 0;
+    }
+
+    .welcome-icon {
+      font-size: 4rem;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .welcome h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--gold-light);
+      font-weight: 400;
+    }
+
+    .welcome p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 400px;
+      line-height: 1.6;
+    }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 520px;
+      margin-top: 8px;
+    }
+
+    .suggestion-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.06);
+      transform: translateY(-1px);
+    }
+
+    .suggestion-chip .chip-icon {
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Message bubbles */
+    .message {
+      display: flex;
+      gap: 12px;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-top: 2px;
+    }
+
+    .avatar.user-avatar {
+      background: linear-gradient(135deg, var(--gold), #a07830);
+    }
+
+    .avatar.ai-avatar {
+      background: linear-gradient(135deg, var(--green), #2d5a3d);
+    }
+
+    .bubble {
+      max-width: 72%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      font-size: 0.9rem;
+      line-height: 1.65;
+    }
+
+    .message.user .bubble {
+      background: var(--user-bubble);
+      border: 1px solid rgba(201,168,76,0.15);
+      border-top-right-radius: 4px;
+      color: var(--text);
+    }
+
+    .message.ai .bubble {
+      background: var(--ai-bubble);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+      color: var(--text);
+    }
+
+    .bubble strong { color: var(--gold-light); }
+    .bubble em { color: var(--muted); font-style: italic; }
+
+    .bubble ul, .bubble ol {
+      padding-left: 18px;
+      margin: 8px 0;
+    }
+
+    .bubble li { margin: 4px 0; }
+
+    .bubble p { margin: 6px 0; }
+    .bubble p:first-child { margin-top: 0; }
+    .bubble p:last-child { margin-bottom: 0; }
+
+    /* Typing indicator */
+    .typing-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 7px;
+      height: 7px;
+      background: var(--gold);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+      opacity: 0.6;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* Source badge */
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: rgba(74,124,89,0.12);
+      border: 1px solid rgba(74,124,89,0.25);
+      border-radius: 50px;
+      padding: 3px 10px;
+    }
+
+    /* Input area */
+    .input-area {
+      padding: 16px 0 24px;
+      position: relative;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 10px 10px 10px 20px;
+      transition: border-color 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--gold);
+    }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      resize: none;
+      max-height: 140px;
+      line-height: 1.5;
+      padding: 4px 0;
+    }
+
+    #user-input::placeholder { color: var(--muted); }
+
+    #send-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), #a07830);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    #send-btn:hover { transform: scale(1.05); }
+    #send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    #send-btn svg { width: 18px; height: 18px; fill: #0f0d0a; }
+
+    .input-footer {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+      font-size: 0.68rem;
+      color: var(--muted);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .model-indicator {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    /* Scrollbar */
+    * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🍜</div>
+    <div class="logo-text">
+      <h1>Thai Kitchen AI</h1>
+      <p>Powered by Phidata · RAG Assistant</p>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:12px; align-items:center;">
+    <div class="model-selector">
+      <span class="model-label">Model</span>
+      <button class="model-btn active" id="btn-groq" onclick="setModel('groq')">⚡ Groq</button>
+      <button class="model-btn" id="btn-openai" onclick="setModel('openai')">✦ GPT-4o</button>
+    </div>
+    <button class="new-chat-btn" onclick="newChat()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      New Chat
+    </button>
+  </div>
+</header>
+
+<main>
+  <div id="chat-window">
+    <div class="welcome" id="welcome-screen">
+      <div class="welcome-icon">🌿</div>
+      <h2>Sawasdee! I'm your Thai Kitchen Guide</h2>
+      <p>Ask me anything about Thai recipes — ingredients, cooking techniques, substitutions, and more.</p>
+      <div class="suggestions">
+        <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+          <span class="chip-icon">🥜</span>
+          <span class="chip-text">What ingredients do I need for Pad Thai?</span>
+        </button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+          <span class="chip-icon">🌶️</span>
+          <span class="chip-text">How do I make Thai green curry from scratch?</span>
+        </button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+          <span class="chip-icon">🍋</span>
+          <span class="chip-text">What makes Thai food so fragrant?</span>
+        </button>
+        <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+          <span class="chip-icon">🍲</span>
+          <span class="chip-text">Give me a simple Thai recipe for beginners</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-row">
+      <textarea
+        id="user-input"
+        placeholder="Ask about Thai recipes..."
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button id="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </div>
+    <div class="input-footer">
+      Using <span class="model-indicator" id="model-display">Groq · LLaMA3-70B</span> · Answers sourced from Thai Recipes PDF
+    </div>
+  </div>
+</main>
+
+<script>
+  let currentModel = 'groq';
+  let runId = null;
+  let isStreaming = false;
+
+  const modelNames = {
+    groq: 'Groq · LLaMA3-70B',
+    openai: 'OpenAI · GPT-4o'
+  };
+
+  function setModel(model) {
+    currentModel = model;
+    document.getElementById('btn-groq').classList.toggle('active', model === 'groq');
+    document.getElementById('btn-openai').classList.toggle('active', model === 'openai');
+    document.getElementById('model-display').textContent = modelNames[model];
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function hideWelcome() {
+    const w = document.getElementById('welcome-screen');
+    if (w) w.remove();
+  }
+
+  function sendSuggestion(text) {
+    document.getElementById('user-input').value = text;
+    sendMessage();
+  }
+
+  function newChat() {
+    runId = null;
+    document.getElementById('chat-window').innerHTML = `
+      <div class="welcome" id="welcome-screen">
+        <div class="welcome-icon">🌿</div>
+        <h2>Sawasdee! I'm your Thai Kitchen Guide</h2>
+        <p>Ask me anything about Thai recipes — ingredients, cooking techniques, substitutions, and more.</p>
+        <div class="suggestions">
+          <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+            <span class="chip-icon">🥜</span>
+            <span class="chip-text">What ingredients do I need for Pad Thai?</span>
+          </button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+            <span class="chip-icon">🌶️</span>
+            <span class="chip-text">How do I make Thai green curry from scratch?</span>
+          </button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+            <span class="chip-icon">🍋</span>
+            <span class="chip-text">What makes Thai food so fragrant?</span>
+          </button>
+          <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+            <span class="chip-icon">🍲</span>
+            <span class="chip-text">Give me a simple Thai recipe for beginners</span>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function addMessage(role, content = '') {
+    hideWelcome();
+    const window = document.getElementById('chat-window');
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+
+    const avatar = role === 'user'
+      ? `<div class="avatar user-avatar">👤</div>`
+      : `<div class="avatar ai-avatar">🌿</div>`;
+
+    div.innerHTML = `
+      ${avatar}
+      <div class="bubble" id="bubble-${Date.now()}">${content}</div>
+    `;
+    window.appendChild(div);
+    window.scrollTop = window.scrollHeight;
+    return div.querySelector('.bubble');
+  }
+
+  function renderMarkdown(text) {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/^### (.*$)/gm, '<h4 style="color:var(--gold-light);margin:10px 0 4px;font-family:Playfair Display,serif">$1</h4>')
+      .replace(/^## (.*$)/gm, '<h3 style="color:var(--gold-light);margin:12px 0 6px;font-family:Playfair Display,serif">$1</h3>')
+      .replace(/^- (.*$)/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/^(?!<[hul])/gm, '')
+      .trim();
+  }
+
+  async function sendMessage() {
+    if (isStreaming) return;
+    const input = document.getElementById('user-input');
+    const message = input.value.trim();
+    if (!message) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    isStreaming = true;
+    document.getElementById('send-btn').disabled = true;
+
+    // User bubble
+    addMessage('user', message);
+
+    // AI typing indicator
+    const aiBubble = addMessage('ai', `<div class="typing-dots"><span></span><span></span><span></span></div>`);
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, model: currentModel, run_id: runId })
+      });
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let aiText = '';
+      aiBubble.innerHTML = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const raw = decoder.decode(value);
+        const lines = raw.split('\n');
+
+        for (const line of lines) {
+          if (line.startsWith('event: done')) continue;
+          if (line.startsWith('data: ')) {
+            const chunk = line.slice(6);
+            // Check if it's a run_id (UUID-like)
+            if (/^[0-9a-f-]{36}$/.test(chunk)) {
+              runId = chunk;
+            } else {
+              aiText += chunk;
+              aiBubble.innerHTML = renderMarkdown(aiText) +
+                `<div class="source-badge">📄 Thai Recipes PDF</div>`;
+            }
+          }
+        }
+        document.getElementById('chat-window').scrollTop = document.getElementById('chat-window').scrollHeight;
+      }
+
+    } catch (err) {
+      aiBubble.innerHTML = `<em style="color:var(--red)">Error: Could not get response. Is the server running?</em>`;
+    }
+
+    isStreaming = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+sentence-transformers
+groq
+psycopg[binary]
+flask
+pypdf
+numpy
